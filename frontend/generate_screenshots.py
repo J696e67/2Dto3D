@@ -655,7 +655,7 @@ def generate_01():
     y += 120
 
     # Brush size slider
-    draw_slider(draw, y, "Brush Size", "12px", fill_pct=0.4)
+    draw_slider(draw, y, "Brush Size", "18px", fill_pct=0.57)
     y += 110
 
     # Canvas
@@ -741,9 +741,6 @@ def generate_03():
 
     # Card background for extrusion heights
     card_y = y
-    card_h = 470
-    rounded_rect(draw, [40, card_y, W - 40, card_y + card_h], radius=20, fill=CARD, outline=BORDER, width=2)
-
     extrusion_colors = [
         (PAL_BLACK, "Black", "5.0mm", 0.5),
         (PAL_RED, "Red", "8.0mm", 0.8),
@@ -751,27 +748,31 @@ def generate_03():
         (PAL_GREEN, "Green", "4.0mm", 0.4),
         (PAL_ORANGE, "Orange", "3.0mm", 0.3),
     ]
+    row_h = 100
+    card_h = len(extrusion_colors) * row_h + 40
+    rounded_rect(draw, [40, card_y, W - 40, card_y + card_h], radius=20, fill=CARD, outline=BORDER, width=2)
 
-    slider_y = card_y + 25
+    slider_y = card_y + 30
     for color, name, val, pct in extrusion_colors:
-        # Color dot
-        draw.ellipse([80, slider_y + 8, 80 + 30, slider_y + 38], fill=color,
+        # Color dot (larger)
+        dot_sz = 36
+        draw.ellipse([80, slider_y + 4, 80 + dot_sz, slider_y + 4 + dot_sz], fill=color,
                      outline=BORDER if color == PAL_BLACK else None, width=2)
         # Label
-        draw.text((125, slider_y + 6), name, fill=TXT_PRI, font=FONT_SM)
+        draw.text((130, slider_y + 4), name, fill=TXT_PRI, font=FONT_BODY_B)
         # Value
-        draw.text((W - 80, slider_y + 6), val, fill=TXT_MUT, font=FONT_SM, anchor="rt")
+        draw.text((W - 80, slider_y + 4), val, fill=TXT_MUT, font=FONT_SM, anchor="rt")
         # Track
-        track_y = slider_y + 55
+        track_y = slider_y + 58
         track_left = 80
         track_right = W - 80
-        rounded_rect(draw, [track_left, track_y, track_right, track_y + 8], radius=4, fill=BORDER)
+        rounded_rect(draw, [track_left, track_y, track_right, track_y + 10], radius=5, fill=BORDER)
         fill_x = track_left + int((track_right - track_left) * pct)
-        rounded_rect(draw, [track_left, track_y, fill_x, track_y + 8], radius=4, fill=color if color != PAL_BLACK else ACCENT)
+        rounded_rect(draw, [track_left, track_y, fill_x, track_y + 10], radius=5, fill=color if color != PAL_BLACK else ACCENT)
         # Thumb
-        draw.ellipse([fill_x - 14, track_y + 4 - 14, fill_x + 14, track_y + 4 + 14],
+        draw.ellipse([fill_x - 16, track_y + 5 - 16, fill_x + 16, track_y + 5 + 16],
                      fill=TXT_PRI, outline=color if color != PAL_BLACK else ACCENT, width=3)
-        slider_y += 88
+        slider_y += row_h
 
     y = card_y + card_h + 40
 
