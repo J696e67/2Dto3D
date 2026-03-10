@@ -5,6 +5,8 @@ __pycache__/
 *.stl
 .DS_Store
 node_modules/
-frontend/ios/
+frontend/ios/App/Pods/
+frontend/ios/App/build/
+frontend/ios/App/App/public/
 frontend/www/
 frontend/.capacitor/
