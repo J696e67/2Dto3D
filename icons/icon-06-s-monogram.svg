@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg6" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2A2118"/>
+      <stop offset="100%" stop-color="#1A1410"/>
+    </linearGradient>
+    <linearGradient id="sGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F5F1ED"/>
+      <stop offset="100%" stop-color="#D4A574"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg6)"/>
+  <!-- Stylized S with 3D depth -->
+  <text x="512" y="620" text-anchor="middle" font-family="SF Pro Display, Helvetica" font-size="520" font-weight="800" fill="#3D3228">S</text>
+  <text x="504" y="612" text-anchor="middle" font-family="SF Pro Display, Helvetica" font-size="520" font-weight="800" fill="url(#sGrad)">S</text>
+  <!-- Small cube accent -->
+  <g transform="translate(740, 280)">
+    <polygon points="0,-50 60,-20 60,40 0,70 -60,40 -60,-20" fill="#D4A574" fill-opacity="0.5" stroke="#D4A574" stroke-width="8" stroke-linejoin="round"/>
+    <line x1="0" y1="10" x2="0" y2="70" stroke="#D4A574" stroke-width="8"/>
+    <line x1="0" y1="10" x2="60" y2="-20" stroke="#D4A574" stroke-width="8"/>
+    <line x1="0" y1="10" x2="-60" y2="-20" stroke="#D4A574" stroke-width="8"/>
+  </g>
+</svg>

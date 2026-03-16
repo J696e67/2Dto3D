@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2A2118"/>
+      <stop offset="100%" stop-color="#1A1410"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg3)"/>
+  <!-- 2D flat square on left -->
+  <rect x="160" y="380" width="260" height="260" rx="20" fill="none" stroke="#B88A5E" stroke-width="20"/>
+  <text x="290" y="530" text-anchor="middle" font-family="SF Pro Display, Helvetica" font-size="100" font-weight="700" fill="#B88A5E">2D</text>
+  <!-- Arrow -->
+  <line x1="460" y1="510" x2="560" y2="510" stroke="#F5F1ED" stroke-width="16" stroke-linecap="round"/>
+  <polyline points="540,480 570,510 540,540" fill="none" stroke="#F5F1ED" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 3D cube on right -->
+  <g transform="translate(720, 510)">
+    <polygon points="0,-140 160,-60 160,100 0,180 -160,100 -160,-60" fill="#D4A574" fill-opacity="0.2" stroke="#D4A574" stroke-width="16" stroke-linejoin="round"/>
+    <line x1="0" y1="20" x2="0" y2="180" stroke="#D4A574" stroke-width="16"/>
+    <line x1="0" y1="20" x2="160" y2="-60" stroke="#D4A574" stroke-width="16"/>
+    <line x1="0" y1="20" x2="-160" y2="-60" stroke="#D4A574" stroke-width="16"/>
+  </g>
+</svg>

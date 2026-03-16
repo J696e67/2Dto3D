@@ -385,7 +385,7 @@
       <div class="settings-scroll">
         <!-- Extrusion Heights -->
         <div class="section-header">Extrusion Heights</div>
-        <div class="card">
+        <div class="card" id="drawingHeightsCard">
           <div class="card-row">
             <div class="color-dot" style="background:#000000;"></div>
             <span class="row-label">Black</span>
@@ -417,6 +417,7 @@
             <span class="row-val" id="valHeight_F39C12">5.0mm</span>
           </div>
         </div>
+        <div class="card" id="uploadHeightsCard" style="display:none;"></div>
 
         <!-- Parameters -->
         <div class="section-header">Parameters</div>
@@ -524,7 +525,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-import { convertCanvasToSTL, NotEnclosedError } from './js/converter.js';
+import { convertCanvasToSTL, NotEnclosedError, detectImageColors } from './js/converter.js';
 
 // ========== Tab Navigation ==========
 const tabBtns = document.querySelectorAll('.tab-bar-btn');
@@ -612,6 +613,55 @@ const PALETTE = [
   { name: 'Green',  hex: '#2ECC71' },
   { name: 'Orange', hex: '#F39C12' },
 ];
+
+// Upload mode state
+let uploadMode = false;
+let detectedColors = [];    // [{hex, rgb, pixelCount}, ...]
+let uploadColorHeights = {}; // {"#2b2b2b": 5.0, ...}
+
+function renderUploadSliders() {
+  const drawCard = document.getElementById('drawingHeightsCard');
+  const uploadCard = document.getElementById('uploadHeightsCard');
+  drawCard.style.display = 'none';
+  uploadCard.style.display = '';
+  uploadCard.innerHTML = '';
+
+  detectedColors.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'card-row';
+    if (i > 0) row.style.borderTop = '1px solid var(--border)';
+
+    const dot = document.createElement('div');
+    dot.className = 'color-dot';
+    dot.style.background = c.hex;
+
+    const label = document.createElement('span');
+    label.className = 'row-label';
+    label.textContent = 'Color ' + (i + 1);
+
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0.5';
+    slider.max = '30';
+    slider.step = '0.5';
+    slider.value = String(uploadColorHeights[c.hex] || 5.0);
+
+    const val = document.createElement('span');
+    val.className = 'row-val';
+    val.textContent = parseFloat(slider.value).toFixed(1) + 'mm';
+
+    slider.addEventListener('input', () => {
+      uploadColorHeights[c.hex] = parseFloat(slider.value);
+      val.textContent = parseFloat(slider.value).toFixed(1) + 'mm';
+    });
+
+    row.appendChild(dot);
+    row.appendChild(label);
+    row.appendChild(slider);
+    row.appendChild(val);
+    uploadCard.appendChild(row);
+  });
+}
 
 function clearCanvas() {
   ctx.fillStyle = '#ffffff';
@@ -732,6 +782,15 @@ brushSizeInput.addEventListener('input', () => {
 document.getElementById('clearBtn').addEventListener('click', () => {
   clearCanvas();
   pushUndo();
+  // Reset upload mode
+  if (uploadMode) {
+    uploadMode = false;
+    detectedColors = [];
+    uploadColorHeights = {};
+    document.getElementById('uploadHeightsCard').style.display = 'none';
+    document.getElementById('uploadHeightsCard').innerHTML = '';
+    document.getElementById('drawingHeightsCard').style.display = '';
+  }
 });
 document.getElementById('undoBtn').addEventListener('click', popUndo);
 
@@ -758,6 +817,18 @@ document.getElementById('uploadInput').addEventListener('change', (e) => {
       const dx = (cw - dw) / 2, dy = (ch - dh) / 2;
       ctx.drawImage(img, dx, dy, dw, dh);
       pushUndo();
+      // Detect colors and switch to upload mode
+      if (cvReady) {
+        detectedColors = detectImageColors(canvas, 5);
+        if (detectedColors.length > 0) {
+          uploadMode = true;
+          uploadColorHeights = {};
+          for (const c of detectedColors) {
+            uploadColorHeights[c.hex] = 5.0;
+          }
+          renderUploadSliders();
+        }
+      }
     };
     img.src = ev.target.result;
   };
@@ -828,10 +899,15 @@ convertBtn.addEventListener('click', async () => {
   statusMsg.className = '';
   downloadBtn.style.display = 'none';
 
-  const colorHeights = {};
-  for (const p of PALETTE) {
-    const sliderId = 'height_' + p.hex.replace('#', '');
-    colorHeights[p.hex] = parseFloat(document.getElementById(sliderId).value);
+  let colorHeights;
+  if (uploadMode && detectedColors.length > 0) {
+    colorHeights = { ...uploadColorHeights };
+  } else {
+    colorHeights = {};
+    for (const p of PALETTE) {
+      const sliderId = 'height_' + p.hex.replace('#', '');
+      colorHeights[p.hex] = parseFloat(document.getElementById(sliderId).value);
+    }
   }
 
   await new Promise(r => setTimeout(r, 50));

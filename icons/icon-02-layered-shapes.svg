@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0%" stop-color="#2A2118"/>
+      <stop offset="100%" stop-color="#1A1410"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg2)"/>
+  <!-- Bottom layer -->
+  <rect x="262" y="480" width="500" height="120" rx="16" fill="#3D3228" stroke="#B88A5E" stroke-width="12"/>
+  <!-- Middle layer -->
+  <rect x="262" y="360" width="500" height="120" rx="16" fill="#3D3228" stroke="#D4A574" stroke-width="12"/>
+  <!-- Top layer - star shape -->
+  <polygon points="512,240 540,330 630,330 556,385 580,470 512,425 444,470 468,385 394,330 484,330" fill="#D4A574"/>
+  <!-- Arrow going up -->
+  <g transform="translate(780, 350)">
+    <line x1="0" y1="150" x2="0" y2="0" stroke="#F5F1ED" stroke-width="20" stroke-linecap="round"/>
+    <polyline points="-40,50 0,0 40,50" fill="none" stroke="#F5F1ED" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

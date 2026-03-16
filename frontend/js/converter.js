@@ -13,6 +13,212 @@
 import { buildSTL } from './stl-writer.js';
 
 // =========================================================================
+// Color Detection for Upload Mode
+// =========================================================================
+
+/**
+ * Detect dominant colors in a canvas image using k-means clustering.
+ * Background (white-ish) pixels are excluded via flood-fill from borders.
+ *
+ * @param {HTMLCanvasElement} canvas
+ * @param {number} maxColors - Maximum number of colors to return (default 5)
+ * @returns {Array<{hex: string, rgb: [number,number,number], pixelCount: number}>}
+ */
+export function detectImageColors(canvas, maxColors = 5) {
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext('2d');
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const data = imageData.data; // RGBA
+
+  // --- Flood-fill from borders to find background pixels ---
+  const isBackground = new Uint8Array(w * h);
+  const WHITE_DIST = 60;
+  const queue = [];
+
+  function isWhiteIsh(idx) {
+    const r = data[idx * 4], g = data[idx * 4 + 1], b = data[idx * 4 + 2];
+    const dist = Math.sqrt((r - 255) ** 2 + (g - 255) ** 2 + (b - 255) ** 2);
+    return dist < WHITE_DIST;
+  }
+
+  // Seed border pixels
+  for (let x = 0; x < w; x++) {
+    if (isWhiteIsh(x)) { isBackground[x] = 1; queue.push(x); }
+    const bot = (h - 1) * w + x;
+    if (isWhiteIsh(bot)) { isBackground[bot] = 1; queue.push(bot); }
+  }
+  for (let y = 1; y < h - 1; y++) {
+    const left = y * w;
+    if (isWhiteIsh(left)) { isBackground[left] = 1; queue.push(left); }
+    const right = y * w + w - 1;
+    if (isWhiteIsh(right)) { isBackground[right] = 1; queue.push(right); }
+  }
+
+  // BFS flood-fill
+  let head = 0;
+  while (head < queue.length) {
+    const idx = queue[head++];
+    const x = idx % w, y = (idx - x) / w;
+    const neighbors = [];
+    if (x > 0) neighbors.push(idx - 1);
+    if (x < w - 1) neighbors.push(idx + 1);
+    if (y > 0) neighbors.push(idx - w);
+    if (y < h - 1) neighbors.push(idx + w);
+    for (const n of neighbors) {
+      if (!isBackground[n] && isWhiteIsh(n)) {
+        isBackground[n] = 1;
+        queue.push(n);
+      }
+    }
+  }
+
+  // --- Collect non-background pixels ---
+  const pixels = [];
+  for (let i = 0; i < w * h; i++) {
+    if (!isBackground[i]) {
+      pixels.push([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
+    }
+  }
+
+  if (pixels.length === 0) {
+    console.log('[detectImageColors] No non-background pixels found');
+    return [];
+  }
+
+  // Count distinct colors (approximate — quantize to 4-bit)
+  const distinctSet = new Set();
+  for (const [r, g, b] of pixels) {
+    distinctSet.add(((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4));
+  }
+  const k = Math.min(maxColors, distinctSet.size, pixels.length);
+  if (k === 0) return [];
+
+  // --- K-means++ initialization ---
+  const centroids = [];
+  // Pick first centroid randomly
+  centroids.push([...pixels[Math.floor(Math.random() * pixels.length)]]);
+
+  for (let c = 1; c < k; c++) {
+    // Compute squared distances to nearest centroid
+    const dists = new Float64Array(pixels.length);
+    let totalDist = 0;
+    for (let i = 0; i < pixels.length; i++) {
+      let minD = Infinity;
+      for (const cent of centroids) {
+        const d = (pixels[i][0] - cent[0]) ** 2 + (pixels[i][1] - cent[1]) ** 2 + (pixels[i][2] - cent[2]) ** 2;
+        if (d < minD) minD = d;
+      }
+      dists[i] = minD;
+      totalDist += minD;
+    }
+    // Weighted random selection
+    let r = Math.random() * totalDist;
+    for (let i = 0; i < pixels.length; i++) {
+      r -= dists[i];
+      if (r <= 0) {
+        centroids.push([...pixels[i]]);
+        break;
+      }
+    }
+    if (centroids.length <= c) {
+      centroids.push([...pixels[Math.floor(Math.random() * pixels.length)]]);
+    }
+  }
+
+  // --- K-means iterations ---
+  const assignments = new Int32Array(pixels.length);
+  for (let iter = 0; iter < 20; iter++) {
+    let changed = 0;
+
+    // Assign pixels to nearest centroid
+    for (let i = 0; i < pixels.length; i++) {
+      let bestDist = Infinity, bestIdx = 0;
+      for (let c = 0; c < k; c++) {
+        const d = (pixels[i][0] - centroids[c][0]) ** 2 +
+                  (pixels[i][1] - centroids[c][1]) ** 2 +
+                  (pixels[i][2] - centroids[c][2]) ** 2;
+        if (d < bestDist) { bestDist = d; bestIdx = c; }
+      }
+      if (assignments[i] !== bestIdx) { changed++; assignments[i] = bestIdx; }
+    }
+
+    if (changed === 0) break;
+
+    // Recompute centroids
+    const sums = Array.from({ length: k }, () => [0, 0, 0]);
+    const counts = new Int32Array(k);
+    for (let i = 0; i < pixels.length; i++) {
+      const c = assignments[i];
+      sums[c][0] += pixels[i][0];
+      sums[c][1] += pixels[i][1];
+      sums[c][2] += pixels[i][2];
+      counts[c]++;
+    }
+    for (let c = 0; c < k; c++) {
+      if (counts[c] > 0) {
+        centroids[c][0] = sums[c][0] / counts[c];
+        centroids[c][1] = sums[c][1] / counts[c];
+        centroids[c][2] = sums[c][2] / counts[c];
+      }
+    }
+  }
+
+  // --- Post-process: count pixels per cluster ---
+  const clusterCounts = new Int32Array(k);
+  for (let i = 0; i < pixels.length; i++) {
+    clusterCounts[assignments[i]]++;
+  }
+
+  // Build result with merge and filter
+  let results = [];
+  for (let c = 0; c < k; c++) {
+    results.push({
+      rgb: [Math.round(centroids[c][0]), Math.round(centroids[c][1]), Math.round(centroids[c][2])],
+      pixelCount: clusterCounts[c],
+    });
+  }
+
+  // Remove clusters with < 0.5% of non-background pixels
+  const minPixels = pixels.length * 0.005;
+  results = results.filter(r => r.pixelCount >= minPixels);
+
+  // Merge centroids that are very close (distance < 30)
+  const MERGE_DIST = 30;
+  const merged = [];
+  const used = new Set();
+  // Sort by pixel count descending first so larger clusters absorb smaller ones
+  results.sort((a, b) => b.pixelCount - a.pixelCount);
+  for (let i = 0; i < results.length; i++) {
+    if (used.has(i)) continue;
+    const current = { rgb: [...results[i].rgb], pixelCount: results[i].pixelCount };
+    for (let j = i + 1; j < results.length; j++) {
+      if (used.has(j)) continue;
+      const dist = Math.sqrt(
+        (results[i].rgb[0] - results[j].rgb[0]) ** 2 +
+        (results[i].rgb[1] - results[j].rgb[1]) ** 2 +
+        (results[i].rgb[2] - results[j].rgb[2]) ** 2
+      );
+      if (dist < MERGE_DIST) {
+        current.pixelCount += results[j].pixelCount;
+        used.add(j);
+      }
+    }
+    merged.push(current);
+  }
+
+  // Sort by pixel count descending, limit to maxColors
+  merged.sort((a, b) => b.pixelCount - a.pixelCount);
+  const final = merged.slice(0, maxColors).map(r => {
+    const [rr, gg, bb] = r.rgb;
+    const hex = '#' + [rr, gg, bb].map(v => v.toString(16).padStart(2, '0')).join('');
+    return { hex, rgb: r.rgb, pixelCount: r.pixelCount };
+  });
+
+  console.log('[detectImageColors] Detected colors:', final);
+  return final;
+}
+
+// =========================================================================
 // Custom error for missing closed outline
 // =========================================================================
 export class NotEnclosedError extends Error {

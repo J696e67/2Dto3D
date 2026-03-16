@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg8" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2A2118"/>
+      <stop offset="100%" stop-color="#1A1410"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg8)"/>
+  <!-- Drawing canvas (top-left) -->
+  <rect x="160" y="200" width="300" height="240" rx="16" fill="#F5F1ED" stroke="#3D3228" stroke-width="8"/>
+  <!-- Sketch on canvas - simple heart -->
+  <path d="M260,310 Q260,270 300,270 Q340,270 340,310 Q340,350 310,380 Q290,360 260,310 Z" fill="none" stroke="#D4A574" stroke-width="10" stroke-linecap="round"/>
+  <!-- Magical transform particles -->
+  <circle cx="530" cy="420" r="8" fill="#D4A574" opacity="0.8"/>
+  <circle cx="560" cy="380" r="5" fill="#F5F1ED" opacity="0.6"/>
+  <circle cx="510" cy="460" r="6" fill="#B88A5E" opacity="0.7"/>
+  <circle cx="550" cy="440" r="4" fill="#D4A574" opacity="0.5"/>
+  <!-- 3D extruded heart (bottom-right) -->
+  <g transform="translate(700, 600)">
+    <!-- Front face -->
+    <path d="M0,-80 Q0,-140 50,-140 Q100,-140 100,-80 Q100,-20 50,30 Q25,0 0,-80 Z" fill="#D4A574" stroke="#B88A5E" stroke-width="8"/>
+    <!-- Side extrusion -->
+    <path d="M100,-80 L130,-100 L130,-40 Q130,10 80,50 L50,30 Q100,-20 100,-80 Z" fill="#B88A5E" stroke="#8B6D4A" stroke-width="4"/>
+    <!-- Top extrusion -->
+    <path d="M0,-80 Q0,-140 50,-140 L80,-160 Q30,-160 30,-100 Z" fill="#CAB8A8" stroke="#B88A5E" stroke-width="4"/>
+  </g>
+</svg>

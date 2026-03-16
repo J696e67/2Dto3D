@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg9" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#2A2118"/>
+      <stop offset="100%" stop-color="#1A1410"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg9)"/>
+  <!-- Wireframe circle -->
+  <circle cx="512" cy="512" r="260" fill="none" stroke="#D4A574" stroke-width="14"/>
+  <!-- Horizontal ellipses -->
+  <ellipse cx="512" cy="512" rx="260" ry="80" fill="none" stroke="#D4A574" stroke-width="8" opacity="0.6"/>
+  <ellipse cx="512" cy="400" rx="220" ry="60" fill="none" stroke="#D4A574" stroke-width="6" opacity="0.4"/>
+  <ellipse cx="512" cy="624" rx="220" ry="60" fill="none" stroke="#D4A574" stroke-width="6" opacity="0.4"/>
+  <!-- Vertical ellipse -->
+  <ellipse cx="512" cy="512" rx="80" ry="260" fill="none" stroke="#D4A574" stroke-width="8" opacity="0.6"/>
+  <!-- Pen tip drawing on sphere -->
+  <g transform="translate(680, 340) rotate(30)">
+    <rect x="-12" y="-100" width="24" height="100" rx="4" fill="#B88A5E"/>
+    <polygon points="-12,0 0,30 12,0" fill="#F5F1ED"/>
+  </g>
+  <!-- Small sparkle -->
+  <circle cx="700" cy="380" r="6" fill="#F5F1ED"/>
+</svg>

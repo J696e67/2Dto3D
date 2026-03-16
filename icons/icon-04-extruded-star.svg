@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2A2118"/>
+      <stop offset="100%" stop-color="#1A1410"/>
+    </linearGradient>
+    <linearGradient id="starGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D4A574"/>
+      <stop offset="100%" stop-color="#B88A5E"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg4)"/>
+  <!-- Extruded star - side faces -->
+  <polygon points="512,220 560,370 720,370 590,460 636,610 512,520 388,610 434,460 304,370 464,370" fill="url(#starGrad)"/>
+  <!-- Extrusion depth (bottom edges) -->
+  <polygon points="304,370 304,440 434,530 434,460" fill="#8B6D4A" stroke="#8B6D4A" stroke-width="2"/>
+  <polygon points="388,610 388,680 512,590 512,520" fill="#8B6D4A" stroke="#8B6D4A" stroke-width="2"/>
+  <polygon points="636,610 636,680 512,590 512,520" fill="#7A5F3E" stroke="#7A5F3E" stroke-width="2"/>
+  <polygon points="720,370 720,440 590,530 590,460" fill="#7A5F3E" stroke="#7A5F3E" stroke-width="2"/>
+  <polygon points="434,460 434,530 304,440 304,370" fill="#8B6D4A"/>
+  <!-- Base shadow -->
+  <ellipse cx="512" cy="780" rx="260" ry="30" fill="#D4A574" fill-opacity="0.15"/>
+</svg>
