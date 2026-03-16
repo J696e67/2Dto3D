@@ -353,8 +353,8 @@
       <!-- Brush Size -->
       <div class="brush-size-row">
         <label>Brush Size</label>
-        <input type="range" id="brushSize" min="18" max="30" value="18">
-        <span class="size-val" id="brushSizeVal">18</span>
+        <input type="range" id="brushSize" min="10" max="30" value="10">
+        <span class="size-val" id="brushSizeVal">10</span>
       </div>
 
       <!-- Canvas -->
@@ -372,11 +372,10 @@
           <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           Clear
         </button>
-        <label class="action-btn primary" id="uploadLabel">
-          <svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg>
-          Upload
-          <input type="file" id="uploadInput" accept="image/*">
-        </label>
+        <button class="action-btn primary" id="svgBtn">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM8 15.01l1.41-1.42L11 15.17l3.59-3.58L16 13l-5 5-3-2.99z"/></svg>
+          SVG
+        </button>
       </div>
     </div>
 
@@ -526,6 +525,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { convertCanvasToSTL, NotEnclosedError, detectImageColors } from './js/converter.js';
+import { renderSVGToCanvas, MAX_SVG_SIZE } from './js/svg-importer.js';
 
 // ========== Tab Navigation ==========
 const tabBtns = document.querySelectorAll('.tab-bar-btn');
@@ -801,39 +801,79 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// --- Upload Image ---
-document.getElementById('uploadInput').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (ev) => {
-    const img = new Image();
-    img.onload = () => {
-      clearCanvas();
-      const cw = canvas.width, ch = canvas.height;
-      const iw = img.width, ih = img.height;
-      const ratio = Math.min(cw / iw, ch / ih);
-      const dw = iw * ratio, dh = ih * ratio;
-      const dx = (cw - dw) / 2, dy = (ch - dh) / 2;
-      ctx.drawImage(img, dx, dy, dw, dh);
-      pushUndo();
-      // Detect colors and switch to upload mode
-      if (cvReady) {
-        detectedColors = detectImageColors(canvas, 5);
-        if (detectedColors.length > 0) {
-          uploadMode = true;
-          uploadColorHeights = {};
-          for (const c of detectedColors) {
-            uploadColorHeights[c.hex] = 5.0;
-          }
-          renderUploadSliders();
+// --- Import SVG ---
+async function handleSVGContent(svgText) {
+  try {
+    await renderSVGToCanvas(canvas, svgText);
+    pushUndo();
+
+    if (cvReady) {
+      detectedColors = detectImageColors(canvas, 5);
+      if (detectedColors.length > 0) {
+        uploadMode = true;
+        uploadColorHeights = {};
+        for (const c of detectedColors) {
+          uploadColorHeights[c.hex] = 5.0;
         }
+        renderUploadSliders();
       }
-    };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-});
+    }
+  } catch (err) {
+    alert(err.message);
+  }
+}
+
+// Check if running inside Capacitor (native iOS)
+const isNative = window.Capacitor && window.Capacitor.isNativePlatform();
+
+if (isNative) {
+  // Use native plugin — opens UIDocumentPickerViewController directly (no action sheet)
+  document.getElementById('svgBtn').addEventListener('click', async () => {
+    try {
+      const result = await window.Capacitor.Plugins.SVGPickerPlugin.pick();
+      if (result.size > MAX_SVG_SIZE) {
+        alert(`File too large (${(result.size / 1024 / 1024).toFixed(1)}MB). Please select an SVG file smaller than ${MAX_SVG_SIZE / 1024 / 1024}MB.`);
+        return;
+      }
+      handleSVGContent(result.content);
+    } catch (e) {
+      // User cancelled — do nothing
+    }
+  });
+} else {
+  // Web fallback — use hidden file input
+  const svgFileInput = document.createElement('input');
+  svgFileInput.type = 'file';
+  svgFileInput.accept = '.svg';
+  svgFileInput.style.display = 'none';
+  document.body.appendChild(svgFileInput);
+
+  document.getElementById('svgBtn').addEventListener('click', () => {
+    svgFileInput.click();
+  });
+
+  svgFileInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const isSVG = file.name.toLowerCase().endsWith('.svg') || file.type === 'image/svg+xml';
+    if (!isSVG) {
+      alert('Unsupported file format. Please select an SVG file (.svg).\n\nTip: You can convert images to SVG using Figma, Illustrator, or online tools.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_SVG_SIZE) {
+      alert(`File too large (${(file.size / 1024 / 1024).toFixed(1)}MB). Please select an SVG file smaller than ${MAX_SVG_SIZE / 1024 / 1024}MB.`);
+      e.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => handleSVGContent(ev.target.result);
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+}
 
 // --- Slider value labels ---
 const sliders = [
